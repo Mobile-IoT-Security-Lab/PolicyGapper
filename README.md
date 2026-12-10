@@ -36,6 +36,26 @@ By integrating multiple specialized LLM prompts and structured pre/post-processi
 
 ---
 
+## Experimental datasets
+
+| List | Apps | Purpose |
+|---|---:|---|
+| [`set_small.txt`](Dataset/set_small.txt) | 10 | Pilot for prompt and model selection |
+| [`set_medium.txt`](Dataset/set_medium.txt) | 33 | Held-out manual validation, one app per category |
+| [`set_large.txt`](Dataset/set_large.txt) | 330 | Separate large-scale analysis across the same 33 categories |
+
+The revised lists are pairwise disjoint. They retain the 10 pilot apps and 25 of the original validation apps. Each package has a Data Safety JSON in `Dataset/DSS` and a privacy policy PDF in `Dataset/PPP`. The PDFs were created between October 2025 and January 2026.
+
+The manifest records each package's split, category, developer, group, install band, policy URL, and PDF date. Categories and install bands reflect Google Play metadata checked in December 2026. Games are counted as one category. The archived SHAREit pair is included in Tools, with its previously reported install band. [Split manifest](Dataset/splits.tsv) · [SHAREit policy](https://www.ushareit.com/terms/?target=privacy) · [SHAREit install band](https://hongkai.org/papers/mobisys26_Fragile_Deliveries.pdf#page=12)
+
+Groups use developer accounts and names, identified parent companies, normalized policy URLs, and text matches between archived PDFs. For near-duplicates, the check uses five-word sequences with Jaccard similarity of at least 0.76, or containment of at least 0.91 with at least 180 shared sequences. Each identified group appears in a single split.
+
+The selection uses archived pairs with a reported install band of at least 50,000. It targets 10 apps per category in the large-scale list, prioritizes retaining original validation and large-scale entries, and ranks ties by a fixed hash of the package name. The large-scale list retains 255 original apps. Shopping has 6 apps, Comics and Libraries & Demo each have 8, Medical and Sports each have 9, and the other categories have 10 or 11.
+
+The originally released lists are available at commit `76a2f37`. The revised splits require new annotations and runs before reporting updated metrics. [Original paper, §6.1](https://arxiv.org/html/2604.16128v1#S6.SS1)
+
+---
+
 ## 📋 Requirements
 
 - Docker
