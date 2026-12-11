@@ -1,2 +1,10 @@
-View Letter.md
-splits.tsv
+.DS_Store
+/AnalysisResults/
+/DSS/
+/PPP/
+/Results/AnalysisResults*/
+/Results/PreAnalysisResults*/
+/Results/StudyAudit/*.csv
+/Results/Heatmaps/*.csv
+/Results/Heatmaps/original/
+/PolicyGapper-results-*.zip

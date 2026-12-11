@@ -39,67 +39,67 @@ for categoryFile in "$AppIdFolder"/*.txt; do
             echo "Error in LLMScraperPPP.py for $category_line — skip."
             continue
         }
-        # # ####################################################################################
-        # #                                 #PRE PROCESSING#
-        # # ####################################################################################
-        # python3 ./LLMPreAnalysisScripts/PreAnalysisCollection.py "$category_line" || {
-        #     echo "Error in LLMPreAnalyzeCollectionPPP.py for $category_line — skip."
-        # }
+        # ####################################################################################
+        #                                 #PRE PROCESSING#
+        # ####################################################################################
+        python3 ./LLMPreAnalysisScripts/PreAnalysisCollection.py "$category_line" || {
+            echo "Error in LLMPreAnalyzeCollectionPPP.py for $category_line — skip."
+        }
 
-        # python3 ./LLMPreAnalysisScripts/PreAnalysisShare.py "$category_line" || {
-        #     echo "Error in LLMPreAnalyzeSharePPP.py for $category_line — skip."
-        # }
+        python3 ./LLMPreAnalysisScripts/PreAnalysisShare.py "$category_line" || {
+            echo "Error in LLMPreAnalyzeSharePPP.py for $category_line — skip."
+        }
 
-        # # ####################################################################################
-        # #                                 #MAIN ANALYSIS#
-        # # ####################################################################################
-        # python3 ./LLMAnalysisScripts/3Group/Collection/CollectionDeviceData.py "$category_line" || {
-        #     echo "Error in LLMAnalyzeCollectionPPP.py for $category_line — skip."
-        # }
-        # python3 ./LLMAnalysisScripts/3Group/Collection/CollectionPersonalInfo.py "$category_line" || {
-        #     echo "Error in LLMAnalyzeCollectionPPP.py for $category_line — skip."
-        # }
-        # python3 ./LLMAnalysisScripts/3Group/Collection/CollectionUserGeneratedData.py "$category_line" || {
-        #     echo "Error in LLMAnalyzeCollectionPPP.py for $category_line — skip."
-        # }
+        # ####################################################################################
+        #                                 #MAIN ANALYSIS#
+        # ####################################################################################
+        python3 ./LLMAnalysisScripts/3Group/Collection/CollectionDeviceData.py "$category_line" || {
+            echo "Error in LLMAnalyzeCollectionPPP.py for $category_line — skip."
+        }
+        python3 ./LLMAnalysisScripts/3Group/Collection/CollectionPersonalInfo.py "$category_line" || {
+            echo "Error in LLMAnalyzeCollectionPPP.py for $category_line — skip."
+        }
+        python3 ./LLMAnalysisScripts/3Group/Collection/CollectionUserGeneratedData.py "$category_line" || {
+            echo "Error in LLMAnalyzeCollectionPPP.py for $category_line — skip."
+        }
 
-        # python3 ./LLMAnalysisScripts/3Group/Share/ShareDeviceData.py "$category_line" || {
-        #     echo "Error in LLMAnalyzeSharePPP.py for $category_line — skip."
-        # }
+        python3 ./LLMAnalysisScripts/3Group/Share/ShareDeviceData.py "$category_line" || {
+            echo "Error in LLMAnalyzeSharePPP.py for $category_line — skip."
+        }
 
-        # python3 ./LLMAnalysisScripts/3Group/Share/SharePersonalInfo.py "$category_line" || {
-        #     echo "Error in LLMAnalyzeSharePPP.py for $category_line — skip."
-        # }
+        python3 ./LLMAnalysisScripts/3Group/Share/SharePersonalInfo.py "$category_line" || {
+            echo "Error in LLMAnalyzeSharePPP.py for $category_line — skip."
+        }
         
-        # python3 ./LLMAnalysisScripts/3Group/Share/ShareUserGeneratedData.py "$category_line" || {
-        #     echo "Error in LLMAnalyzeSharePPP.py for $category_line — skip."
-        # }
+        python3 ./LLMAnalysisScripts/3Group/Share/ShareUserGeneratedData.py "$category_line" || {
+            echo "Error in LLMAnalyzeSharePPP.py for $category_line — skip."
+        }
         
-        # # ####################################################################################
-        # #                                 #ADJUST RESULTS#
-        # # ####################################################################################
-        # python3 ./Utils/adjustFilesCollection.py "$category_line"_CollectionDeviceData
-        # python3 ./Utils/adjustFilesCollection.py "$category_line"_CollectionPersonalInfo
-        # python3 ./Utils/adjustFilesCollection.py "$category_line"_CollectionUserGeneratedData
+        # ####################################################################################
+        #                                 #ADJUST RESULTS#
+        # ####################################################################################
+        python3 ./Utils/adjustFilesCollection.py "$category_line"_CollectionDeviceData
+        python3 ./Utils/adjustFilesCollection.py "$category_line"_CollectionPersonalInfo
+        python3 ./Utils/adjustFilesCollection.py "$category_line"_CollectionUserGeneratedData
         
-        # python3 ./Utils/adjustFilesShare.py "$category_line"_ShareDeviceData
-        # python3 ./Utils/adjustFilesShare.py "$category_line"_SharePersonalInfo
-        # python3 ./Utils/adjustFilesShare.py "$category_line"_ShareUserGeneratedData
+        python3 ./Utils/adjustFilesShare.py "$category_line"_ShareDeviceData
+        python3 ./Utils/adjustFilesShare.py "$category_line"_SharePersonalInfo
+        python3 ./Utils/adjustFilesShare.py "$category_line"_ShareUserGeneratedData
 
-        # python3 ./Utils/mergeResultsCollection.py "$category_line"_CollectionDeviceData.json "$category_line"_CollectionPersonalInfo.json "$category_line"_CollectionUserGeneratedData.json
-        # python3 ./Utils/mergeResultsShare.py "$category_line"_ShareDeviceData.json "$category_line"_SharePersonalInfo.json "$category_line"_ShareUserGeneratedData.json
+        python3 ./Utils/mergeResultsCollection.py "$category_line"_CollectionDeviceData.json "$category_line"_CollectionPersonalInfo.json "$category_line"_CollectionUserGeneratedData.json
+        python3 ./Utils/mergeResultsShare.py "$category_line"_ShareDeviceData.json "$category_line"_SharePersonalInfo.json "$category_line"_ShareUserGeneratedData.json
 
-        # # ####################################################################################
-        # #                                 #POST PROCESSING#
-        # # ####################################################################################
-        # echo "Analysis Post Processing Collection Results"
-        # python3 ./LLMPostAnalysisScipts/PostAnalysisCollection.py "$category_line"
+        # ####################################################################################
+        #                                 #POST PROCESSING#
+        # ####################################################################################
+        echo "Analysis Post Processing Collection Results"
+        python3 ./LLMPostAnalysisScipts/PostAnalysisCollection.py "$category_line"
         
-        # echo "Analysis Post Processing Share Results"
-        # python3 ./LLMPostAnalysisScipts/PostAnalysisShare.py "$category_line"
+        echo "Analysis Post Processing Share Results"
+        python3 ./LLMPostAnalysisScipts/PostAnalysisShare.py "$category_line"
 
-        # echo "Pipeline completed for: $category_line"
-        # echo ""
+        echo "Pipeline completed for: $category_line"
+        echo ""
 
     done < "$categoryFile"
 

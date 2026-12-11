@@ -1,9 +1,0 @@
-{
-  "omitted_declarations": [
-    {
-      "data_type": "Precise location",
-      "policy_reference": "•\nDevice sensor data including lat/long and/or geolocation.",
-      "lang": "English"
-    }
-  ]
-}

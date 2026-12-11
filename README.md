@@ -1,251 +1,78 @@
-# PolicyGapper: A Multi-Prompt LLM-Based App Privacy Compliance Analysis
+# PolicyGapper
 
-<a id="fig-architecture"></a>
-![PolicyGapper Workflow](methodology.png)
-<br>
-*Figure 1: PolicyGapper Workflow*
+PolicyGapper compares an Android app’s privacy policy with its Google Play Data Safety section. Given a package name, it produces separate reports for collection and sharing. Each candidate omission links to a passage in the policy for human review.
 
+![The four stages of PolicyGapper, from a Google Play package name to separate collection and sharing reports](methodology.png)
 
+*Figure 3 from the paper. The analyzer merges candidate declarations for each activity before post-processing.*
 
-This repository proposes a **novel methodology for automated privacy compliance analysis** of mobile applications based on **multi-prompt Large Language Model (LLM) cooperation**.  
-The framework applies to  **Android**  application packages and operates **without requiring source code or additional information**.
+## Workflow
 
-The system is composed of **five cooperating modules**, orchestrated according to the workflow shown in [Figure 1](#fig-architecture).
+1. **Scraping.** Retrieve the Data Safety declarations as JSON and render the linked privacy policy as a PDF.
+2. **Preprocessing.** Extract the policy passages that describe collection and sharing using a dedicated prompt for each activity.
+3. **Analysis.** Compare those passages with the Data Safety declarations. Three prompt groups per activity cover the Google Play data types. The analyzer merges the group outputs into one report per activity.
+4. **Post-processing.** Check the supporting passages, remove duplicates and apply the disclosure exceptions. The reports record which candidates the model retained or excluded.
 
+## Run the pipeline
 
-Paper:
- <a href="https://arxiv.org/abs/2604.16128">PolicyGapper: Automated Detection of Inconsistencies Between Google Play Data Safety Sections and Privacy Policies Using LLMs</a>
+Install Docker with Compose. Put one Google Play package name per line in [packages.txt](PolicyGapper/input/packages.txt) and set `GEMINI_API_KEY` in your shell. From the repository root, run:
 
-```yml
+```sh
+docker compose build dss-validator
+docker compose run --rm -e GEMINI_API_KEY dss-validator bash ./run.sh
+```
+
+The scraper writes to `DSS/` and `PPP/`. The final reports are written to:
+
+- `AnalysisResults/AnalysisResultsCollection/<package>_COLLECTION_VALIDATED.json`
+- `AnalysisResults/AnalysisResultsShare/<package>_SHARE_VALIDATED.json`
+
+## Study data and results
+
+The repository contains the pipeline, prompts, study inputs and replication scripts. The [Zenodo results record](https://doi.org/10.5281/zenodo.19628492) lists published versions. The [original deposit](https://doi.org/10.5281/zenodo.19628493) contains the historical pipeline outputs.
+
+The preliminary release prepared for upload has two archives:
+
+| Archive | Contents |
+| --- | --- |
+| `PolicyGapper-results-1.1.0-pre.1.zip` | Per-app pipeline outputs and the final candidate records used for the paper. |
+| `PolicyGapper-results-replication-data-1.1.0-pre.1.zip` | Deidentified study extracts, pilot resource data, and the collection and sharing matrices for Tables 1–5 and Figures 4–5. |
+
+To reproduce the paper from the replication-data ZIP, extract it at the repository root so its CSVs sit alongside the scripts. With NumPy and Matplotlib installed, run:
+
+```sh
+python3 Results/StudyAudit/rebuild.py
+python3 Results/Heatmaps/plot_heatmaps.py figures
+```
+
+The first command reports the study counts, scores and bootstrap intervals and rebuilds both matrices. The second writes `figures/Figure4.pdf` (sharing) and `figures/Figure5.pdf` (collection). The pilot timing and cost entries for Table 2 are documented in the [study data guide](Results/StudyAudit/README.md).
+
+### App lists
+
+| Revised list | Packages | Purpose |
+| --- | ---: | --- |
+| [Small](Dataset/set_small.txt) | 10 | Pilot for prompt and model selection |
+| [Medium](Dataset/set_medium.txt) | 56 | Revised validation sample |
+| [Large](Dataset/set_large.txt) | 330 | Large-scale sample across 33 Google Play categories |
+
+These lists are pairwise disjoint. The historical study used 330 category entries representing 328 distinct apps. Its three scored runs cover 35 apps, including the 10 pilot apps. The revised medium list shares 25 packages with that scored cohort. The [historical lists](https://github.com/Mobile-IoT-Security-Lab/PolicyGapper/tree/76a2f37/Dataset), [Data Safety JSONs](Dataset/DSS) and [policy PDFs](Dataset/PPP) are available for comparison.
+
+## Licenses
+
+The public code, replication scripts and study records created by the authors are covered by the [MIT License](LICENSE). Pipeline outputs reused from the original Zenodo deposit retain the [Apache License 2.0](LICENSES/Apache-2.0.txt), including archived evidence quoted in the final candidate records. Rights in quoted privacy policies remain with their respective holders.
+
+## Cite the paper
+
+[PolicyGapper: Automated Detection of Inconsistencies Between Google Play Data Safety Sections and Privacy Policies Using LLMs](https://arxiv.org/abs/2604.16128)
+
+```bibtex
 @misc{ferrari2026policygapperautomateddetectioninconsistencies,
-      title={PolicyGapper: Automated Detection of Inconsistencies Between Google Play Data Safety Sections and Privacy Policies Using LLMs}, 
+      title={PolicyGapper: Automated Detection of Inconsistencies Between Google Play Data Safety Sections and Privacy Policies Using LLMs},
       author={Luca Ferrari and Billel Habbati and Meriem Guerar and Mariano Ceccato and Luca Verderame},
       year={2026},
       eprint={2604.16128},
       archivePrefix={arXiv},
       primaryClass={cs.CR},
-      url={https://arxiv.org/abs/2604.16128}, 
+      url={https://arxiv.org/abs/2604.16128},
 }
 ```
----
-
-## 🧩 Overview
-
-The methodology automatically compares the **privacy declarations on public app stores** (e.g., Google Play “Data Safety” section) with the **actual data collection and sharing practices described in the app’s Privacy Policy**.  
-By integrating multiple specialized LLM prompts and structured pre/post-processing pipelines, the approach aims to detect **omitted declarations** in the store metadata.
-
----
-
-## Experimental datasets
-
-| List | Apps | Purpose |
-|---|---:|---|
-| [`set_small.txt`](Dataset/set_small.txt) | 10 | Pilot for prompt and model selection |
-| [`set_medium.txt`](Dataset/set_medium.txt) | 33 | Held-out manual validation, one app per category |
-| [`set_large.txt`](Dataset/set_large.txt) | 330 | Separate large-scale analysis across the same 33 categories |
-
-The revised lists are pairwise disjoint. They retain the 10 pilot apps and 25 of the original validation apps. Each package has a Data Safety JSON in `Dataset/DSS` and a privacy policy PDF in `Dataset/PPP`. The PDFs were created between October 2025 and January 2026.
-
-The manifest records each package's split, category, developer, group, install band, policy URL, and PDF date. Categories and install bands reflect Google Play metadata checked in December 2026. Games are counted as one category. The archived SHAREit pair is included in Tools, with its previously reported install band. [Split manifest](Dataset/splits.tsv) · [SHAREit policy](https://www.ushareit.com/terms/?target=privacy) · [SHAREit install band](https://hongkai.org/papers/mobisys26_Fragile_Deliveries.pdf#page=12)
-
-Groups use developer accounts and names, identified parent companies, normalized policy URLs, and text matches between archived PDFs. For near-duplicates, the check uses five-word sequences with Jaccard similarity of at least 0.76, or containment of at least 0.91 with at least 180 shared sequences. Each identified group appears in a single split.
-
-The selection uses archived pairs with a reported install band of at least 50,000. It targets 10 apps per category in the large-scale list, prioritizes retaining original validation and large-scale entries, and ranks ties by a fixed hash of the package name. The large-scale list retains 255 original apps. Shopping has 6 apps, Comics and Libraries & Demo each have 8, Medical and Sports each have 9, and the other categories have 10 or 11.
-
-The originally released lists are available at commit `76a2f37`. The revised splits require new annotations and runs before reporting updated metrics. [Original paper, §6.1](https://arxiv.org/html/2604.16128v1#S6.SS1)
-
----
-
-## 📋 Requirements
-
-- Docker
----
-
-<div align="center">
-
-## 📦 Package Attributes
-
-<p>
-    <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.11%2B-yellow.svg" alt="Python Version"></a>
-    <img src="https://img.shields.io/badge/AI-Powered-blue.svg" alt="AI Powered">
-</p>
-<p>
-    <img src="https://img.shields.io/badge/Linux-Supported-green.svg" alt="Linux Supported">
-    <img src="https://img.shields.io/badge/macOS-Supported-green.svg" alt="macOS Supported">
-    <img src="https://img.shields.io/badge/Windows-Supported-green.svg" alt="Windows Supported">
-</p>
-
-</div>
-
----
-
-
-## 👨‍💻 How To Use
-
-### Pre-Build
-
-Insert your API KEY in 'docker-compose.yml'
-
-```yml
-services:
-  dss-validator:
-    build: .
-    image: dss-validator:ubuntu25
-    environment:
-      - GEMINI_API_KEY=INSERT_YOUR_GEMINI_API_KEY_HERE
-    volumes:
-      - ./PolicyGapper/input:/app/PolicyGapper/input
-      - ./AnalysisResults:/app/PolicyGapper/AnalysisResults
-      - ./DSS:/app/DSS
-      - ./PPP:/app/PPP
-```
-### Build
-
-```bash
-docker compose up --build 
-```
-
-## Pre-Run
-Insert PACKAGE_NAME you want analyze
-
-```bash
-echo "PACKAGE_NAME_APP" > PolicyGapper/input/packages.txt
-```
-
-
-### Run
-
-```bash
-docker compose run --rm dss-validator bash -c "bash ./run.sh "
-
-```
-The results are in ```./AnalysisResults``` folder.
-
----
-
-## ⚙️ Architecture
-
-### 1. Scraper Module
-Collects all publicly available information required for later analysis.
-
-#### 1.1 Data Safety Extractor
-- Extracts metadata from the **Google Play Store page** of an application using its package name.  
-- Focuses on parsing the **Data Safety section**.  
-- Outputs a structured **JSON** file containing all declared data types.  
-- Implementation uses the open-source [`google-play-scraper`](https://github.com/facundoolano/google-play-scraper) library.
-
-#### 1.2 Privacy Policy Extractor
-- Uses the privacy policy URL extracted from Google Play.  
-- Launches a headless browser with a custom `User-Agent`.  
-- Waits 3 seconds for JavaScript content to load, removes cookie banners, and exports the rendered page as a **PDF** file.
-
----
-
-### 2. LLM Pre-Processing Module
-Processes the downloaded privacy policy to extract only relevant statements.
-
-- Separates statements regarding **data collection** and **data sharing**.  
-- Uses two dedicated prompts:  
-  - `Sharing Statement Analysis Prompt`  
-  - `Collection Statement Analysis Prompt`
-
-**Rationale:**
-1. Reduces input size and minimizes LLM hallucinations.  
-2. Cleans and normalizes the extracted text from PDFs for better downstream analysis.
-
----
-
-### 3. LLM Analyzer Module
-Core analytical module that compares:
-- The relevant privacy policy statements, and  
-- The parsed Google Play Data Safety declarations.
-
-**Goal:** Identify *omitted* or *inconsistent* disclosures regarding data collection and sharing.
-
-#### Analysis structure
-- Considers all **39 data types** and **14 categories** defined in the official Google Play documentation.  
-- Uses **six specialized prompts** (three for collection, three for sharing):
-  1. *User Data* (e.g., Personal Info, Contacts, Files)
-  2. *Technical Data* (e.g., Device IDs, Performance Metrics)
-  3. *Location Data*
-
-**Output:**  
-Six JSON files representing potential omissions — three for collection and three for sharing.
-
----
-
-### 4. Merge Results Module
-Aggregates the raw results from the analyzer into unified outputs.
-
-- Produces a single JSON file for **collection** omissions.  
-- Produces a single JSON file for **sharing** omissions.  
-- Ensures that all candidate omissions are validated under consistent documentation constraints.
-
----
-
-### 5. LLM Post-Processing Module
-Performs final validation of the candidate omissions.
-
-**Output format:**
-```
-{
-    "omitted_declarations": [
-        {
-            "data_type": "Name",
-            "policy_reference": "Exact excerpt from the privacy policy",
-            "lang": "en"
-        }
-    ],
-    "exclude_declaration": [
-        {
-            "data_type": "email",
-            "policy_reference": "Exact excerpt from the privacy policy",
-            "reason_of_removal": "Data collected outside the app",
-            "justification": "The policy states this data is collected at ..... This does not need to be declared in the app's Data Safety section.",
-            "lang": "en"
-        }
-    ],
-}
-```
-
-#### Processing stages
-1. **Semantic Coherence Check:**  
-   Ensures that each `data_type` is logically supported by the quoted privacy policy excerpt.  
-   Incoherent pairs are labeled as *false positives* (FPs) and removed.
-
-2. **Documentation Constraint Check:**  
-   Verifies compliance with official Google Play disclosure rules.  
-   Excludes legitimate non-disclosure cases such as:
-   - On-device processing or anonymized data.  
-   - End-to-end encrypted data.  
-   - WebView-specific collection.  
-   - Transfers not considered “sharing” (e.g., service providers, legal obligations, user consent).
-
----
-
-## 📦 Output Summary
-
-| Stage | Output File | Description |
-|--------|--------------|-------------|
-| Scraper | `DSS/{pkgName}.json` | Google Play extracted info |
-| Scraper | `PPP/{pkgName}.pdf` | Rendered Privacy Policy page |
-| Pre-Processing | `AnalysisResults/PreAnalysisResultsCollection/{pkgName}.json` | Extracted collection statements |
-| Pre-Processing | `AnalysisResults/PreAnalysisResultsShare/{pkgName}.json` | Extracted sharing statements |
-| Analyzer | `AnalysisResults/AnalysisResultsCollection/{pkgName}_{CollectionDeviceData/CollectionPersonalInfo/CollectionUserGeneratedData}.json` | Category-based potential omissions |
-| Analyzer | `AnalysisResults/AnalysisResultsShare/{pkgName}_{ShareDeviceData/SharePersonalInfo/ShareUserGeneratedData}.json` | Category-based potential omissions |
-| Merge | `AnalysisResults/AnalysisResultsCollection/{pkgName}.json` | Merged candidate omissions (collection) |
-| Merge | `AnalysisResults/AnalysisResultsShare/{pkgName}.json` | Merged candidate omissions (sharing) |
-| Post-Processing | `AnalysisResults/AnalysisResultsShare/{pkgName}_COLLECTION_VALIDATED.json` | Confirmed omissions after validation |
-| Post-Processing | `AnalysisResults/AnalysisResultsShare/{pkgName}_SHARE_VALIDATED.json` | Confirmed omissions after validation |
-
----
-
-## 🧠 Key Advantages
-
-- **No source code required:** works purely from public information.  
-- **Language-agnostic:** supports multilingual privacy policies.  
-- **Modular:** each module can operate independently or in orchestration.  
-- **LLM-guided reasoning:** multiple prompts improve precision and reduce hallucination risk.  
-- **Compliance-driven filtering:** adheres to Google Play’s official requirements.
-
----

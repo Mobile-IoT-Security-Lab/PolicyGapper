@@ -1,9 +1,0 @@
-{
-  "omitted_declarations": [
-    {
-      "data_type": "Voice or sound recordings",
-      "policy_reference": "Chat Data\nIf you enable chat services (audio or text) then we will process such data in order to deliver your messages to other users.",
-      "lang": "en"
-    }
-  ]
-}
