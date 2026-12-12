@@ -55,7 +55,7 @@ The first command reports the study counts, scores and bootstrap intervals and r
 | [Medium](Dataset/set_medium.txt) | 56 | Revised validation sample |
 | [Large](Dataset/set_large.txt) | 330 | Large-scale sample across 33 Google Play categories |
 
-These lists are pairwise disjoint. The historical study used 330 category entries representing 328 distinct apps. Its three scored runs cover 35 apps, including the 10 pilot apps. The revised medium list shares 25 packages with that scored cohort. The [historical lists](https://github.com/Mobile-IoT-Security-Lab/PolicyGapper/tree/76a2f37/Dataset), [Data Safety JSONs](Dataset/DSS) and [policy PDFs](Dataset/PPP) are available for comparison.
+These lists are pairwise disjoint. The historical study used 330 category entries representing 328 distinct apps. The study used the same 56 validation apps in three runs. For each run, the archived worksheet records scores for 25 apps from the validation list and 10 from the separate pilot list. The [historical lists](https://github.com/Mobile-IoT-Security-Lab/PolicyGapper/tree/76a2f37/Dataset), [Data Safety JSONs](Dataset/DSS) and [policy PDFs](Dataset/PPP) are available for comparison.
 
 ## Licenses
 
