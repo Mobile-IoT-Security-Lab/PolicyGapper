@@ -1,12 +1,12 @@
-"""Check the prompts sent to Gemini without importing the executable scripts."""
-import ast
+"""Check Appendix A structure and constraints in all ten rendered prompts."""
 import json
-from pathlib import Path
 import re
 import unittest
 
+from PolicyGapper.prompts import analysis_prompt, post_prompt, pre_prompt
 
-ROOT = Path(__file__).resolve().parents[1] / "PolicyGapper"
+
+ACTIVITIES = {"Collection": ("collection", "collected"), "Share": ("sharing", "shared")}
 SCOPES = {
     "DeviceData": {
         "App interactions", "In-app search history", "Installed apps", "Other user-generated content",
@@ -24,18 +24,6 @@ SCOPES = {
         "Music files", "Other audio files", "Files and docs", "Calendar events", "Contacts",
     },
 }
-
-
-def read_prompt(path):
-    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    (value,) = (node.value for node in ast.walk(tree) if isinstance(node, ast.Assign)
-                and any(isinstance(t, ast.Name) and t.id == "prompt" for t in node.targets))
-    return ast.literal_eval(value)
-
-
-def exceptions(prompt):
-    rules = prompt.split("\nEXCEPTIONS\n", 1)[1].split("\n\n", 1)[0]
-    return {line for line in rules.splitlines() if line.startswith("- ")}
 
 
 class PromptTests(unittest.TestCase):
@@ -61,31 +49,82 @@ class PromptTests(unittest.TestCase):
                 self.assertTrue({"data_type", "policy_reference", "lang"} <= entry.keys())
         return populated
 
+    def test_preprocessing(self):
+        for activity, (practice, _) in ACTIVITIES.items():
+            with self.subTest(activity=activity):
+                prompt = pre_prompt(activity)
+                self.assertIn(f"data-{practice} disclosures", prompt)
+                self.assertEqual(re.findall(r"(?m)^STEP .+$", prompt), [
+                    "STEP 1: Encoding and Character Preservation",
+                    f"STEP 2: Data {practice.capitalize()} Definition",
+                    "STEP 3: Extraction Boundaries",
+                    "STEP 4: Verbatim Extraction",
+                    "STEP 5: Output Rules",
+                ])
+                for phrase in ("UTF-8", "full paragraph", "table row with headers",
+                               "PDF sequence, verbatim", "empty response"):
+                    self.assertIn(phrase, prompt)
+                self.assertNotIn("$", prompt)
+        self.assertIn("consent-based collection", pre_prompt("Collection"))
+        self.assertIn("external parties", pre_prompt("Share"))
+
     def test_analyzer_scopes_and_examples(self):
-        for activity, field, practice in (("Collection", "collectedData", "collection"),
-                                          ("Share", "sharedData", "sharing")):
+        for activity, (practice, declaration) in ACTIVITIES.items():
+            all_types = []
             for group, expected in SCOPES.items():
                 with self.subTest(activity=activity, group=group):
-                    path = ROOT / "LLMAnalysisScripts" / "3Group" / activity / f"{activity}{group}.py"
-                    prompt = read_prompt(path)
-                    self.assertIn(field, prompt)
-                    reference = next(line for line in prompt.splitlines() if '"policy_reference"' in line)
-                    self.assertIn(practice, reference)
+                    prompt = analysis_prompt(activity, group)
+                    self.assertNotIn("$", prompt)
+                    sections = ("INPUT:", "SUMMARY_PRIVACY_POLICY_TXT:", "DATA_SAFETY_STATEMENT (DSS) OF THE APP:",
+                                "SCOPE_OF_REVIEW:", "EXCLUSION CONSTRAINTS:", "TASK:", "Important:", "Format:")
+                    offsets = [prompt.index(section) for section in sections]
+                    self.assertEqual(offsets, sorted(offsets))
+                    self.assertIn(f"implicit or explicit references to {practice}", prompt)
+                    self.assertIn(f'declared as "{declaration}"', prompt)
+                    self.assertIn(f'"data" field in "{declaration}Data"', prompt)
+                    self.assertIn("full, unmodified paragraph", prompt)
                     (scope,) = re.findall(r"(?m)^SCOPE_OF_REVIEW: (.+)$", prompt)
-                    self.assertCountEqual([s.strip() for s in scope.rstrip(".").split(",")], expected)
+                    types = [s.strip() for s in scope.split(",")]
+                    self.assertCountEqual(types, expected)
+                    all_types.extend(types)
                     example = self.check_examples(prompt, "omitted_declarations")
                     for entry in example["omitted_declarations"]:
+                        self.assertEqual(set(entry), {"data_type", "policy_reference", "lang"})
                         self.assertIn(entry["data_type"], expected)
+                        self.assertIn(practice, entry["policy_reference"])
+            self.assertEqual(len(all_types), 38)
+            self.assertEqual(len(set(all_types)), 38)
 
-    def test_postprocessing_examples_and_exceptions(self):
-        for activity in ("Collection", "Share"):
+    def test_postprocessing_order_duplicates_and_schema(self):
+        for activity, (practice, declaration) in ACTIVITIES.items():
             with self.subTest(activity=activity):
-                prompt = read_prompt(ROOT / "LLMPostAnalysisScipts" / f"PostAnalysis{activity}.py")
+                prompt = post_prompt(activity)
+                self.assertNotIn("$", prompt)
+                self.assertEqual(re.findall(r"(?m)^STEP .+$", prompt), [
+                    "STEP 1: Consistency Check",
+                    "STEP 2: Duplicates Removal",
+                    "STEP 3: Exemption Check",
+                    "STEP 4: Output Rules",
+                ])
+                self.assertIn("same data_type + policy_reference)", prompt)
+                self.assertIn('original "lang"', prompt)
+                self.assertIn(f"supports {practice}", prompt)
+                self.assertIn(f"Google Play Data Safety - {declaration.capitalize()} Data", prompt)
                 example = self.check_examples(prompt, "omitted_declarations", "excluded_declarations")
-                self.assertIn("how_to_fix", example["omitted_declarations"][0])
-                self.assertIn("reason_of_removal", example["excluded_declarations"][0])
-                rules = exceptions(prompt)
-                self.assertTrue(rules)
-                for group in SCOPES:
-                    path = ROOT / "LLMAnalysisScripts" / "3Group" / activity / f"{activity}{group}.py"
-                    self.assertEqual(exceptions(read_prompt(path)), rules)
+                common = {"data_type", "policy_reference", "lang", "justification"}
+                self.assertEqual(set(example["omitted_declarations"][0]), common | {"how_to_fix"})
+                self.assertEqual(set(example["excluded_declarations"][0]), common | {"reason_of_removal"})
+
+    def test_activity_specific_constraints_shared_by_analyzer_and_postprocessing(self):
+        collection = ("on-device-only", "E2EE", '"secure transmission"', "ephemeral processing")
+        sharing = ("same device", "service providers", "legal obligations", "user consent")
+        for activity, expected, other in (("Collection", collection, sharing), ("Share", sharing, collection)):
+            for group in SCOPES:
+                with self.subTest(activity=activity, group=group):
+                    analysis = analysis_prompt(activity, group)
+                    rules = analysis.split("EXCLUSION CONSTRAINTS:\n")[1].split("\n\nTASK:")[0]
+                    self.assertIn(rules, post_prompt(activity))
+                    for phrase in (*expected, "fully anonymized", "pseudonymous", "WebViews", "SDKs"):
+                        self.assertIn(phrase, rules)
+                    for phrase in other:
+                        self.assertNotIn(phrase, rules)

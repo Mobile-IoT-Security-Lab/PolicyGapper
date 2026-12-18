@@ -1,0 +1,8 @@
+Sharing means transferring app data to a third party, including transfers to another app on the same device, between servers, via SDKs or libraries, and through app-controlled WebViews.
+- Exclude transfers within the first party and independent web browsing outside the app's control.
+- Exclude service providers only when they process data solely on the developer's behalf and under its instructions.
+- Exclude transfers for specific legal obligations or official government requests.
+- Exclude transfers a user reasonably expects from an action they initiate, or those following prominent in-app disclosure and user consent.
+- Exclude data fully anonymized before transfer so it can no longer be linked to an individual. Linkable pseudonymous identifiers still count.
+CRITICAL: An SDK name or function alone does not establish a service-provider relationship. Independent use such as cross-client advertising profiling does not qualify.
+Apply an exemption only when supported by the passage. Keep an otherwise supported candidate if the exemption is uncertain.
