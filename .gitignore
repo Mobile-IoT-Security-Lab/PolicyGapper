@@ -1,0 +1,11 @@
+.DS_Store
+.env
+__pycache__/
+node_modules/
+
+/AnalysisResults/
+/DSS/
+/PPP/
+/PolicyGapper/AnalysisResults/
+/PolicyGapper/app_data/
+/PolicyGapper/UrlPrivacyPolicy.txt
