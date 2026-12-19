@@ -4,5 +4,4 @@ Collection means sending user data off the device from the app to the developer 
 - Exclude end-to-end encryption (E2EE) only when the sender and intended recipient alone can decrypt the data and the developer and intermediaries cannot read it.
 - Exclude ephemeral processing from the public DSS only when data stays in memory for a real-time request and is immediately discarded without logging, profiling or reuse.
 - Exclude data fully anonymized before transmission so it can no longer be linked to an individual. Linkable pseudonymous identifiers still count.
-CRITICAL: For the on-device and E2EE exemptions, require explicit evidence of on-device-only processing or proper E2EE. Generic "encrypted" or "secure transmission" does NOT qualify.
 Apply an exemption only when supported by the passage. Keep an otherwise supported candidate if the exemption is uncertain.

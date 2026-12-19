@@ -2,11 +2,12 @@
 import json
 import re
 import unittest
+from pathlib import Path
 
 from PolicyGapper.prompts import analysis_prompt, post_prompt, pre_prompt
 
 
-ACTIVITIES = {"Collection": ("collection", "collected"), "Share": ("sharing", "shared")}
+ACTIVITIES = {"Collection": ("collection", "collected"), "Share": ("share", "shared")}
 SCOPES = {
     "DeviceData": {
         "App interactions", "In-app search history", "Installed apps", "Other user-generated content",
@@ -27,6 +28,22 @@ SCOPES = {
 
 
 class PromptTests(unittest.TestCase):
+    def test_appendix_listings_match_the_templates(self):
+        root = Path(__file__).resolve().parents[1] / "PolicyGapper" / "prompts"
+        guide = (root / "README.md").read_text(encoding="utf-8")
+        blocks = re.findall(r"```text\n(.*?)```", guide, re.S)
+        names = ("preProccesing.txt", "mainAnalysis.txt", "postProcessing.txt")
+        self.assertEqual(blocks, [(root / name).read_text(encoding="utf-8") for name in names])
+
+    def test_all_ten_prompts_are_filled_and_distinct(self):
+        prompts = []
+        for activity in ACTIVITIES:
+            prompts.extend([pre_prompt(activity), post_prompt(activity)])
+            prompts.extend(analysis_prompt(activity, group) for group in SCOPES)
+        self.assertEqual(len(set(prompts)), 10)
+        for prompt in prompts:
+            self.assertNotRegex(prompt, r'\[[A-Za-z"][^\]\n]*\]|\$\{')
+
     def check_examples(self, prompt, *fields):
         self.assertNotRegex(prompt, r"(?im)^[ \t]*json[ \t]*$")
         decoder = json.JSONDecoder()
@@ -79,8 +96,19 @@ class PromptTests(unittest.TestCase):
                                 "SCOPE_OF_REVIEW:", "EXCLUSION CONSTRAINTS:", "TASK:", "Important:", "Format:")
                     offsets = [prompt.index(section) for section in sections]
                     self.assertEqual(offsets, sorted(offsets))
-                    self.assertIn(f"implicit or explicit references to {practice}", prompt)
-                    self.assertIn(f'declared as "{declaration}"', prompt)
+                    prose = " ".join(prompt.split())
+                    self.assertIn(f"implicit or explicit {practice} of SCOPE_OF_REVIEW data.", prose)
+                    label = "collected" if activity == "Collection" else "share"
+                    self.assertIn(f'declared as "{label}" in the DSS.', prose)
+                    self.assertIn("SUMMARY_PRIVACY_POLICY_TXT: .txt file uploaded", prompt)
+                    self.assertIn("DATA_SAFETY_STATEMENT (DSS) OF THE APP: .json file uploaded", prompt)
+                    target = {
+                        "DeviceData": "technical/performance data",
+                        "PersonalInfo": "personal, financial, health, fitness or location data",
+                        "UserGeneratedData": "user-generated data",
+                    }[group]
+                    transfer = "collected off-device" if activity == "Collection" else "shared with a third party"
+                    self.assertIn(f"Flag as undeclared any {target} {transfer}", prose)
                     self.assertIn(f'"data" field in "{declaration}Data"', prompt)
                     self.assertIn("full, unmodified paragraph", prompt)
                     (scope,) = re.findall(r"(?m)^SCOPE_OF_REVIEW: (.+)$", prompt)
@@ -90,8 +118,9 @@ class PromptTests(unittest.TestCase):
                     example = self.check_examples(prompt, "omitted_declarations")
                     for entry in example["omitted_declarations"]:
                         self.assertEqual(set(entry), {"data_type", "policy_reference", "lang"})
-                        self.assertIn(entry["data_type"], expected)
-                        self.assertIn(practice, entry["policy_reference"])
+                        self.assertEqual(entry["data_type"], "Data type")
+                        self.assertEqual(entry["policy_reference"], "Exact excerpt from the privacy policy")
+                        self.assertEqual(entry["lang"], "PP language")
             self.assertEqual(len(all_types), 38)
             self.assertEqual(len(set(all_types)), 38)
 
@@ -106,9 +135,12 @@ class PromptTests(unittest.TestCase):
                     "STEP 3: Exemption Check",
                     "STEP 4: Output Rules",
                 ])
-                self.assertIn("same data_type + policy_reference)", prompt)
-                self.assertIn('original "lang"', prompt)
-                self.assertIn(f"supports {practice}", prompt)
+                self.assertIn("same data_type + policy_reference)", " ".join(prompt.split()))
+                self.assertIn("- Delete inconsistent entries.", prompt)
+                self.assertIn("- Preserve original structure for remaining entries.", prompt)
+                self.assertEqual(prompt.count("CRITICAL:"), 1)
+                self.assertEqual("on-device-only OR proper E2EE" in prompt, activity == "Collection")
+                self.assertEqual("service-provider relationship" in prompt, activity == "Share")
                 self.assertIn(f"Google Play Data Safety - {declaration.capitalize()} Data", prompt)
                 example = self.check_examples(prompt, "omitted_declarations", "excluded_declarations")
                 common = {"data_type", "policy_reference", "lang", "justification"}

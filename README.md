@@ -11,7 +11,7 @@ PolicyGapper compares an Android app’s privacy policy with its Google Play Dat
 3. **Compare the declarations.** For each activity, three prompts check device data, personal information and user-generated data against the store listing. The pipeline merges the findings for each activity.
 4. **Review potential omissions.** A final prompt checks the supporting text and disclosure exceptions. It separates the candidates that need human review from those it excludes.
 
-The [Appendix A prompt guide](PolicyGapper/prompts/README.md) shows how to print all ten prompts offline. The templates expand the paper’s abbreviated instructions. The original prompt strings are available in [the earlier pipeline](https://github.com/Mobile-IoT-Security-Lab/PolicyGapper/tree/9902fc32804605982ba7574e2859a876a765f327/PolicyGapper).
+PolicyGapper uses the three Appendix A templates for ten independent calls per app. Each activity has one extraction call, three comparisons by data group and one final review.
 
 ## Run the pipeline
 
