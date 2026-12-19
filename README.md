@@ -38,7 +38,3 @@ The scraper saves the store declarations in `DSS/` and the policy PDFs in `PPP/`
 | Sharing | `AnalysisResults/AnalysisResultsShare/<package>_SHARE_VALIDATED.json` |
 
 Review the `policy_reference` for each entry in `omitted_declarations`. The `excluded_declarations` list records why the model set other candidates aside.
-
-## Offline regression tests
-
-Run `python3 -m unittest discover -s tests -v` from the repository root with Node.js, Bash and `bc` available. The tests use local fixtures for Google Play and Gemini. Install Playwright and its Chromium browser for the rendering tests, and `pypdfium2` for the optional PDF text check.
